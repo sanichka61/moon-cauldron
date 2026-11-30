@@ -360,6 +360,12 @@ nav.tabs .badge{min-width:18px;height:18px;line-height:18px;padding:0 5px;text-a
 #bossBar .bbar b{position:absolute;inset:0;font:800 11px/16px Nunito,sans-serif;color:#fff;text-shadow:0 1px 3px #000}#bossBar small{font-size:11px;color:var(--mut);text-shadow:0 1px 4px #000}
 #mm{position:absolute;right:calc(10px + var(--sr,0px));top:calc(58px + var(--st,0px));width:150px;height:99px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:rgba(8,4,30,.62);pointer-events:none}
 #gamebox.narrow #mm{width:114px;height:75px}
+#emBtn{left:auto;right:calc(10px + var(--sr,0px));top:calc(165px + var(--st,0px))}
+#emPanel{left:auto;right:calc(62px + var(--sr,0px));top:calc(165px + var(--st,0px));max-width:calc(100vw - 80px)}
+#gamebox.narrow #emBtn,#gamebox.narrow #emPanel{top:calc(141px + var(--st,0px))}
+#gamebox.short #emBtn,#gamebox.short #emPanel{top:calc(165px + var(--st,0px))}
+#gamebox.short #emPanel{right:calc(56px + var(--sr,0px))}
+#gamebox.short.narrow #emBtn,#gamebox.short.narrow #emPanel{top:calc(141px + var(--st,0px))}
 
 /* ===== v5 ===== */
 .hbtns .mini{position:relative;touch-action:manipulation}
@@ -912,13 +918,13 @@ function questsHTML0(){
  return`<h2>🎯 Задания</h2><div class="sub">Три задания на день. Все обновляются сразу в 06:00. До обновления: <b class="qleft">${fmtT(dayEnd(s.day)-now)}</b></div><div class="qlist">${cards}</div>`}
 
 /* ================= forge (weapon upgrades) ================= */
-/* цена каждой ступени: g — монеты, sh — осколки 💠, pl — травы, po — зелья */
+/* цена каждой ступени — ровно 4 пункта: g — монеты, sh — осколки 💠, pl — одна редкая трава, po — одно зелье (количество разное) */
 const FORGE=[
- {g:200,sh:2,pl:{mint:4,moonbell:3},po:{heal:1,dew:1}},
- {g:600,sh:4,pl:{glowcap:4,cavemoss:3},po:{stone:1,might:1}},
- {g:1500,sh:8,pl:{firepepper:5,bogmoss:4},po:{fire:2,fog:1}},
- {g:4000,sh:12,pl:{frostherb:5,sunthorn:4},po:{frost:2,dragon:1}},
- {g:10000,sh:20,pl:{stardust:6,voidbloom:4},po:{star:2,storm:1}}
+ {g:200,sh:2,pl:{moonpearl:2},po:{dew:1}},
+ {g:600,sh:4,pl:{moonpearl:3},po:{stone:1}},
+ {g:1500,sh:8,pl:{phoenix:3},po:{fire:2}},
+ {g:4000,sh:12,pl:{frosttear:3},po:{frost:2}},
+ {g:10000,sh:20,pl:{starsap:4},po:{star:2}}
 ];
 const forgeNeed=f=>[
  {ico:'🪙',n:'Монеты',have:S.gold,need:f.g},
@@ -1493,7 +1499,7 @@ function worldsHTML(){
  const guide=!S.visited?`<div class="guide"><b>Как играть:</b> выходи в мир, <b>удерживай кнопку ✋ «Рука»</b> возле светящегося растения, чтобы собрать его, и отбивайся от монстров кнопкой ⚔. Вернись к домику 🏠, свари зелья в котле и продай их заказчикам — за золото и опыт. Опыт открывает новые рецепты и миры!</div>`:'';
  return`<h2>🌍 Миры</h2><div class="sub">Каждый мир — свои травы и свои чудовища. Чем дальше, тем опаснее и выгоднее.</div>${coopBar()}${guide}<div class="grid">${eventCardHTML()}${WORLDS.map(w=>{
   const lock=S.lvl<w.lvl;return`<div class="card wcard ${lock?'locked':''}" style="position:relative"><div class="fbadge ${COOP.on&&pOK()&&COOP.pp.w===w.id?'':'hidden'}" data-wb="${w.id}">🟢 Друг здесь</div><div class="pic" style="${thumbCache[w.id]?`background-image:url(${thumbCache[w.id]})`:''}"><div class="pingr">${[...w.plants,...(RARE_OF[w.id]?[RARE_OF[w.id]]:[])].map(p=>`<span class="${PLANTS[p].r?'rare':''}"><img src="${icon('plant',p)}">${PLANTS[p].n}</span>`).join('')}</div></div><div class="bd"><div class="nm">${w.n}</div><div class="sub" style="margin:2px 0 4px">${w.d}</div>
-  <div class="mons">Монстры: ${w.mons.map(m=>MONS[m].n).join(', ')} · 🏕 Лагерей: ${w.danger>=3?2:1} · Опасность ${'💀'.repeat(w.danger)}</div>
+  <div class="mons">Монстры: ${w.mons.map(m=>MONS[m].n).join(', ')} · Опасность ${'💀'.repeat(w.danger)}</div>
   <button class="btn go ${lock?'dis':''}" data-act="enter" data-id="${w.id}">Отправиться</button></div>${lock?`<div class="lockov">🔒 Уровень ${w.lvl}</div>`:''}</div>`}).join('')}</div>`;
 }
 /* --- events --- */
@@ -1676,32 +1682,13 @@ function drawPot(x,K,t){x.save();x.translate(K.x,K.y);
  for(let i=0;i<4;i++){const ph=(t*.9+i*.27)%1;x.globalAlpha=1-ph;x.fillStyle='#b8ffd8';x.beginPath();x.arc(Math.sin(i*2.3+t)*22,-62-ph*40,4+i%2*2,0,7);x.fill()}
  x.globalAlpha=1;const bw=120,f=Math.max(0,K.hp/K.max);x.fillStyle='rgba(0,0,0,.6)';rr(x,-bw/2,-124,bw,10,5);x.fill();x.fillStyle=f>.35?'#6dffb0':'#ff4d6d';rr(x,-bw/2,-124,bw*f,10,5);x.fill();
  x.restore()}
-/* ================= ЛАГЕРЯ МОНСТРОВ в обычных мирах ================= */
-function spawnCamps(){G.camps=[];const n=G.wd.danger>=3?2:1,cd=mgOf(G.wd.id).camp,now=Date.now();
- for(let i=0;i<n;i++)for(let t=0;t<60;t++){const x=rnd(700,WS.w-170),y=rnd(190,WS.h-150);if(G.camps.some(c=>Math.hypot(c.x-x,c.y-y)<600))continue;
-  const c={i,x,y,on:now>=(cd[i]||0)?1:0};G.camps.push(c);const cnt=3+Math.min(3,Math.floor(G.wd.danger/2));if(c.on)for(let j=0;j<=cnt;j++)campMon(c,j===cnt);break}}
-function campMon(c,chief){const k=chief?G.wd.mons[1]:pick(G.wd.mons),b=MONS[k],a=rnd(0,6.28),r=chief?0:rnd(55,115);
- const d=chief?{...b,n:'Вожак: '+b.n,hp:Math.round(b.hp*3.5),dmg:Math.round(b.dmg*1.4),r:Math.round(b.r*1.35)}:{...b,hp:Math.round(b.hp*1.3)};
- G.mons.push({k,d,camp:c,chief,x:c.x+Math.cos(a)*r,y:c.y+40+Math.sin(a)*r*.6,hp:d.hp,max:d.hp,kx:0,ky:0,flash:0,cd:0,wt:0,wa:null,ph:rnd(0,7),shoot:rnd(1,3),lx:1,ly:0,fly:FLY.includes(d.type)})}
-function campLoot(c){
- const g=rint(CAMP_GOLD[0],CAMP_GOLD[1])*G.wd.danger;S.gold+=g;mgOf(G.wd.id).camp[c.i]=Date.now()+rint(CAMP_RE[0],CAMP_RE[1])*60e3;
- toast(`🏕 Лагерь разгромлен: +${fmt(g)} 🪙`,'gold');burst(c.x,c.y,'#ffd36e',40,260,1,4);ftext(c.x,c.y-70,'+'+g+' 🪙','#ffd36e',true);save()}
-function drawCamp(x,c,t){x.save();x.translate(c.x,c.y);
- x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(0,14,135,48,0,0,7);x.fill();
- for(const[tx,ty,sc,col]of[[-64,-4,1,'#8a3b2b'],[60,-14,.85,'#6a3b5a']]){x.save();x.translate(tx,ty);x.scale(sc,sc);x.fillStyle=col;x.beginPath();x.moveTo(-42,22);x.lineTo(0,-46);x.lineTo(42,22);x.closePath();x.fill();x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.moveTo(-42,22);x.lineTo(0,-46);x.lineTo(-14,22);x.closePath();x.fill();x.fillStyle='rgba(0,0,0,.5)';x.beginPath();x.moveTo(-11,22);x.lineTo(0,-6);x.lineTo(11,22);x.closePath();x.fill();x.strokeStyle='#3a2414';x.lineWidth=3;x.beginPath();x.moveTo(0,-46);x.lineTo(0,-58);x.stroke();x.restore()}
- x.fillStyle='#3a2414';x.fillRect(-15,24,30,6);
- if(c.on){for(let i=0;i<3;i++){x.fillStyle=['#ff5a2e','#ffb347','#fff1a8'][i];const fh=(26-i*7)*(1+Math.sin(t*10+i)*.15);x.beginPath();x.moveTo(-12+i*4,26);x.quadraticCurveTo(0,26-fh*1.5,12-i*4,26);x.fill()}}
- else{x.fillStyle='rgba(200,200,200,.35)';x.beginPath();x.arc(0,8+Math.sin(t)*3,9,0,7);x.fill()}
- x.strokeStyle='#3a2414';x.lineWidth=4;x.beginPath();x.moveTo(112,32);x.lineTo(112,-72);x.stroke();x.fillStyle=c.on?'#c8253e':'#5a5a5a';x.beginPath();x.moveTo(112,-72);x.lineTo(154,-60+Math.sin(t*3)*3);x.lineTo(112,-46);x.fill();
- x.font='16px sans-serif';x.textAlign='center';x.fillText(c.on?'💀':'✔',129,-53);x.restore()}
 /* ================= МИНИ-ЦЕЛИ В МИРЕ: сундуки ================= */
 /* Время возрождения хранится в сохранении (S.mg[мир]), поэтому выйти и войти снова — не способ их накрутить. */
-const CHEST_N=2,CHEST_RE=[5,8],CAMP_RE=[8,12];/* возрождение — в минутах */
-const CAMP_GOLD=[90,130];/* монеты за лагерь, умножаются на опасность мира */
-function mgOf(id){let m=S.mg[id];if(!m||typeof m!=='object')m=S.mg[id]={};if(!Array.isArray(m.c))m.c=[0,0];if(!Array.isArray(m.camp))m.camp=[0,0];return m}
+const CHEST_N=2,CHEST_RE=[5,8];/* возрождение — в минутах */
+function mgOf(id){let m=S.mg[id];if(!m||typeof m!=='object')m=S.mg[id]={};if(!Array.isArray(m.c))m.c=[0,0];return m}
 function initMini(){G.poi=[];G.mgT=0;miniSync()}
 function miniSpot(){for(let t=0;t<60;t++){const x=rnd(110,WS.w-110),y=rnd(150,WS.h-110);
-  if(Math.hypot(x-HOUSE.x,y-HOUSE.y)<420||(G.camps&&G.camps.some(c=>Math.hypot(c.x-x,c.y-y)<260))||G.poi.some(o=>Math.hypot(o.x-x,o.y-y)<380))continue;
+  if(Math.hypot(x-HOUSE.x,y-HOUSE.y)<420||G.poi.some(o=>Math.hypot(o.x-x,o.y-y)<380))continue;
   return{x,y}}return null}
 function miniSync(){const w=G.wd,m=mgOf(w.id),now=Date.now();
  for(let i=0;i<CHEST_N;i++)if(now>=m.c[i]&&!G.poi.some(o=>o.k==='chest'&&o.i===i)){const q=miniSpot();if(q)G.poi.push({k:'chest',i,x:q.x,y:q.y,ph:rnd(0,7)})}
@@ -1864,7 +1851,6 @@ function drawMiniStatic(W,H,kx,ky){
  const x=MM.sx;x.clearRect(0,0,W,H);
  x.fillStyle='#8a6a42';x.fillRect(HOUSE.x*kx-6,HOUSE.y*ky-4,12,9);x.fillStyle='#c8453e';x.fillRect(HOUSE.x*kx-7,HOUSE.y*ky-8,14,5);
  for(const pl of G.plants){if(pl.age<1)continue;const P=PLANTS[pl.id];x.fillStyle=P.c;x.beginPath();x.arc(pl.x*kx,pl.y*ky,P.r?4.2:2.6,0,7);x.fill();if(P.r){x.strokeStyle='#fff';x.lineWidth=1.5;x.stroke()}}
- if(G.camps)for(const c of G.camps){x.fillStyle=c.on?'#ff9a3d':'#777';x.fillRect(c.x*kx-5,c.y*ky-5,10,10)}
  if(G.poi)for(const o of G.poi){if(o.k==='chest'){x.fillStyle='#ffd36e';x.fillRect(o.x*kx-4,o.y*ky-3,8,6);x.strokeStyle='#5a3a10';x.lineWidth=1.5;x.strokeRect(o.x*kx-4,o.y*ky-3,8,6)}else{x.fillStyle='#7fe8ff';x.beginPath();x.arc(o.x*kx,o.y*ky,4.5,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=1.5;x.stroke()}}
 }
 function drawMini(){
@@ -1929,7 +1915,7 @@ function enterWorld(id){
  const wd=id==='boss'?BOSSW:id==='defend'?DEFW:id==='trial'?TRIALW:WORLDS.find(w=>w.id===id);if(!wd){console.error('enterWorld: нет мира',id);return}gb.classList.remove('hidden');emClose();initQ();enterFS();resize();
  let _bg;try{_bg=makeBg(wd,true)}catch(e){console.error(e);delete bgCache[wd.id];_bg=makeBg(wd,false)}
  G={wd,t:0,bg:_bg,p:{x:HOUSE.x+110,y:HOUSE.y+150,hp:maxHp(),kx:0,ky:0,face:0,cd:0,inv:0,swing:0,aim:0,gath:0,moving:false,regen:0},plants:[],mons:[],proj:[],eproj:[],fx:[],parts:[],texts:[],pq:[],carried:{},mq:0,dead:false,smoke:0,amb:[],gTarget:null,hud:{},saveT:0,fN:0,fS:0,warm:false};
- try{if(wd.boss)startBoss();else if(wd.def)startDef();else if(wd.tr)startTrial();else{for(let i=0;i<17;i++)spawnPlant(true);for(let i=0;i<6;i++)spawnMon(true);spawnCamps();initMini()}}catch(e){console.error(e)}
+ try{if(wd.boss)startBoss();else if(wd.def)startDef();else if(wd.tr)startTrial();else{for(let i=0;i<17;i++)spawnPlant(true);for(let i=0;i<6;i++)spawnMon(true);initMini()}}catch(e){console.error(e)}
  const n=wd.amb==='snow'?160:90;for(let i=0;i<n;i++)G.amb.push({x:rnd(0,WS.w),y:rnd(0,WS.h),s:rnd(.5,1),ph:rnd(0,7)});
  $('#home').classList.add('hidden');cv.classList.remove('hidden');hud.classList.remove('hidden');$('#death').classList.add('hidden');
  $('#wName').textContent=wd.n;$('#atkIcon').src=icon('weapon',S.weapon,64);$('#carried').innerHTML='';
@@ -1992,7 +1978,7 @@ function hitMon(m,dmg,ax,ay,kb=260,nc,col){
  const crit=!nc&&Math.random()<.12;if(crit)dmg*=1.8;dmg=Math.max(1,Math.round(dmg));
  if(m.boss)return hitBoss(m,dmg,crit,nc,col);
  m.hp-=dmg;if(m.proxy){m.hitT=Date.now();coopSend({t:'dfh',id:m.rid,d:dmg})}
- if(!nc){m.flash=.12;m.aggro=4;m.ag='p';const l=Math.hypot(ax,ay)||1;m.kx=ax/l*kb;m.ky=ay/l*kb;if(m.camp)for(const o of G.mons)if(o.camp===m.camp&&!o.pet)o.aggro=Math.max(o.aggro||0,4)}
+ if(!nc){m.flash=.12;m.aggro=4;m.ag='p';const l=Math.hypot(ax,ay)||1;m.kx=ax/l*kb;m.ky=ay/l*kb}
  ftext(m.x,m.y-m.d.r*2.4,String(dmg),col||(crit?'#ffd36e':'#fff'),crit);
  if(!nc){burst(m.x,m.y-m.d.r,m.d.c,5,100,.4,2.5);if(m.hp>0)gemHit(m,dmg)}
  if(m.hp<=0&&!m.dead){if(m.proxy&&G.df)G.df.kd[m.rid]=1;const nr=m.def;if(!m.pet&&!m.mimic&&!m.boss&&!m.proxy&&MONS[m.k]){S.bk=S.bk||{};S.bk[m.k]=(S.bk[m.k]|0)+1}if(!nr){qAdd('kill',1)}burst(m.x,m.y-m.d.r,m.d.c,22,200,.8,4);m.dead=true;if(!nr){if(m.mimic)mimicLoot(m);else G.mq+=rnd(3,6)}}
@@ -2107,7 +2093,7 @@ function updateWorld(dt){
  if(G.poi&&(G.mgT-=dt)<=0){G.mgT=1;miniSync()}
  // monsters
  if(G.df)defTick(dt);if(G.tr)trialTick(dt);
- if(!wd.boss&&!wd.def&&!wd.tr&&G.mons.filter(m=>!m.dead&&!m.pet&&!m.camp&&!m.mimic).length<7&&G.mq>0){G.mq-=dt;if(G.mq<=0){spawnMon(false);G.mq=rnd(2,4)}}
+ if(!wd.boss&&!wd.def&&!wd.tr&&G.mons.filter(m=>!m.dead&&!m.pet&&!m.mimic).length<7&&G.mq>0){G.mq-=dt;if(G.mq<=0){spawnMon(false);G.mq=rnd(2,4)}}
  torTick(dt);
  for(const m of G.mons){
   if(m.dead)continue;if(m.boss){bossTick(m,dt);continue}if(m.proxy){proxyTick(m,dt);continue}
@@ -2121,8 +2107,7 @@ function updateWorld(dt){
   const scared=m.fear>0,dizzy=m.dz>0;let vx=0,vy=0;
   if(scared){const px=m.x-p.x,py=m.y-p.y,pl=Math.hypot(px,py)||1;vx=px/pl*m.d.sp*1.3;vy=py/pl*m.d.sp*1.3}
   else if(dizzy){}
-  else if((d<310&&!(m.camp&&Math.hypot(m.x-m.camp.x,m.y-m.camp.y)>480))||m.aggro>0||m.def){let s=m.d.sp;if(m.d.shoot&&d<260)s*=-.3;vx=dx/d*s;vy=dy/d*s;if(m.fly){const px=-dy/d,py=dx/d,z=Math.sin(G.t*3+m.ph)*s*.5;vx+=px*z;vy+=py*z}if(tg.pot&&d<m.d.r+tg.cr+2){vx=vy=0}}
-   else if(m.camp&&Math.hypot(m.camp.x-m.x,m.camp.y+40-m.y)>100){const cx=m.camp.x-m.x,cy=m.camp.y+40-m.y,cl=Math.hypot(cx,cy);vx=cx/cl*m.d.sp*.8;vy=cy/cl*m.d.sp*.8}
+  else if(d<310||m.aggro>0||m.def){let s=m.d.sp;if(m.d.shoot&&d<260)s*=-.3;vx=dx/d*s;vy=dy/d*s;if(m.fly){const px=-dy/d,py=dx/d,z=Math.sin(G.t*3+m.ph)*s*.5;vx+=px*z;vy+=py*z}if(tg.pot&&d<m.d.r+tg.cr+2){vx=vy=0}}
   else{m.wt-=dt;if(m.wt<=0){m.wt=rnd(1,3);m.wa=Math.random()<.4?null:rnd(0,6.28)}if(m.wa!=null){vx=Math.cos(m.wa)*m.d.sp*.4;vy=Math.sin(m.wa)*m.d.sp*.4}}
   if(fz){vx=vy=0;m.kx=m.ky=0}m.x+=(vx+m.kx)*dt;m.y+=(vy+m.ky)*dt;m.kx*=Math.pow(.03,dt);m.ky*=Math.pow(.03,dt);m.x=clamp(m.x,30,WS.w-30);m.y=clamp(m.y,40,WS.h-30);
   for(const o of G.mons){if(o===m||o.dead)continue;const ddx=m.x-o.x,ddy=m.y-o.y,dd=Math.hypot(ddx,ddy);if(dd>0&&dd<m.d.r+o.d.r){m.x+=ddx/dd*40*dt;m.y+=ddy/dd*40*dt}}
@@ -2132,7 +2117,6 @@ function updateWorld(dt){
  }
  G.mons=G.mons.filter(m=>!m.dead);
  
- if(G.camps)for(const c of G.camps)if(c.on&&!G.mons.some(m=>m.camp===c&&!m.pet)){c.on=0;campLoot(c)}
  // projectiles
  for(const q of G.proj){q.life-=dt;if(G.parts.length<PCAP)G.parts.push({x:q.x,y:q.y,vx:0,vy:0,life:.25,max:.25,c:q.c,s:3,g:0});
   const dist_=Math.hypot(q.vx,q.vy)*dt,steps=Math.max(1,Math.ceil(dist_/12));
@@ -2264,7 +2248,6 @@ function render(){
  if(HOUSE.x+240>cam.x&&HOUSE.x-240<cam.x+vw&&HOUSE.y+280>cam.y&&HOUSE.y-200<cam.y+vh)ER.push({y:HOUSE.y+78,k:2});
  if(G.pv)ER.push({y:G.pv.y,k:4,o:G.pv});ER.push({y:p.y,k:3});
  if(G.df)ER.push({y:G.df.pot.y+18,k:6,o:G.df.pot});
- if(G.camps)for(const c of G.camps)if(c.x>x0-160&&c.x<x1+160&&c.y>y0&&c.y<y1+60)ER.push({y:c.y,k:7,o:c});
  if(G.poi)for(const o of G.poi)if(o.x>x0-80&&o.x<x1+80&&o.y>y0&&o.y<y1+40)ER.push({y:o.y,k:9,o});
  ER.sort((a,b)=>a.y-b.y);
  for(const e of ER){
@@ -2272,7 +2255,7 @@ function render(){
   else if(e.k===1){const m=e.o;ctx.save();ctx.translate(m.x,m.y-(m.lift||0));const lf=m.boss?(m.lift||0):0;ctx.fillStyle='rgba(0,0,0,'+(.35-Math.min(.2,lf/900))+')';ctx.beginPath();ctx.ellipse(0,2+lf,m.d.r*1.1*(1-Math.min(.35,lf/550)),m.d.r*.4*(1-Math.min(.35,lf/550)),0,0,7);ctx.fill();if(m.boss&&m.sq&&m.sq!==1){ctx.save();ctx.scale(1+(1-m.sq)*.6,m.sq);drawMonFx(ctx,m,t);ctx.restore()}else drawMonFx(ctx,m,t);
    if(m.hp<m.max||m.pet){const bw=m.d.r*2.2,by=-m.d.r*(m.fly?4.2:2.9);ctx.fillStyle='rgba(0,0,0,.55)';rr(ctx,-bw/2,by,bw,5,2.5);ctx.fill();ctx.fillStyle=m.pet?'#6dffb0':'#ff4d6d';rr(ctx,-bw/2,by,bw*Math.max(0,m.hp/m.max),5,2.5);ctx.fill()}ctx.restore()}
   else if(e.k===2)drawHouse(ctx,t,near);
-  else if(e.k===9)drawPoi(ctx,e.o,t);else if(e.k===6)drawPot(ctx,e.o,t);else if(e.k===7)drawCamp(ctx,e.o,t);
+  else if(e.k===9)drawPoi(ctx,e.o,t);else if(e.k===6)drawPot(ctx,e.o,t);
   else if(e.k===4){const v=e.o,pp=COOP.pp||{},nm=String(pp.n||'Друг').slice(0,14);drawPlayer(ctx,v,t,pp.sk,pp.wp);ctx.save();ctx.font='800 13px Nunito,sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.strokeText(nm,v.x,v.y-84);ctx.fillStyle='#6dffb0';ctx.fillText(nm,v.x,v.y-84);ctx.restore()}
   else drawPlayer(ctx,p,t);
  }
@@ -2615,8 +2598,6 @@ function openHelp(){const mo=$('#modal');
 <li>Вернись к домику 🏠 и нажми <b>«Домой»</b> — травы перейдут в запасы. Если тебя победили, около 40% собранных трав пропадёт.</li>
 <li>Вкладка <b>🧪 Котёл</b>: положи травы в точном количестве из рецепта (можно кратно — сваришь сразу несколько порций), нажми <b>«🔥 Варить»</b> и води пальцем по кругу, пока шкала не заполнится. Смесь не по рецепту — бурда, её только выбросить.</li>
 <li>Вкладка <b>📜 Заказы</b>: «Взять заказ» — появится заказчик, пойдёт время. Отдай зелье вовремя — получишь золото и опыт. Цены на зелья меняются со временем. Бывают ⚡ <b>срочные</b> заказы (награда ×2, времени меньше) и 👑 <b>VIP</b> (редкое зелье и дорогая оплата).</li></ol>
-<h3>🏕 Лагеря монстров</h3>
-<p>В мирах стоят лагеря: несколько монстров и сильный вожак. Разгроми весь лагерь и получи монеты 🪙: чем опаснее мир, тем больше. Разгромленный лагерь возрождается через 8–12 минут. С обычных монстров монеты не падают.</p>
 <h3>🎁 Мини-цели в мирах</h3>
 <ul><li><b>📦 Сундуки</b> — в каждом мире лежат два. Держи ✋ рядом 1,5 секунды: внутри монеты 🪙. Но каждый седьмой — <b>мимик</b>: он оживает, кусается, зато за победу монет вдвое больше. Сундук возрождается через 5–8 минут.</li>
 <li><b>🌟 Золотой сундук</b> — редкий, открывается ключом 🗝️: внутри оружие (обычное, редкое, эпическое или легендарное) и иногда броня.</li>
@@ -2649,7 +2630,7 @@ function openHelp(){const mo=$('#modal');
 <p>Меню → «Изменить персонажа»: выбери головной убор и часть образа, а цвет настраивай ползунками. Есть плащ, борода, «🎲 Случайный образ» и сброс. Свой наряд пока видишь только ты, друг в игре вдвоём видит обычный.</p>
 <h3>🤝 Игра вдвоём</h3>
 <p>Кнопка <b>«Играть вдвоём онлайн»</b> в меню даёт код комнаты. В игре работает чат. Ник меняется в меню → «Изменить персонажа». Друзья могут передавать друг другу травы, босс и защита котла общие.</p><p><b>😄 Эмоции:</b> в мире слева под верхней панелью есть кнопка 😄. Нажми её, выбери эмоцию — она появится над героем на пару секунд. Если друг в том же мире, он тоже её увидит. Повторять можно раз в секунду.</p>
-<div class="tip">💡 Выбери рецепт заранее и собирай только нужные травы. Редкие травы нужны для сильных зелий. Прокачка оружия (+20% урона за уровень, до +5) требует монет, трав, зелий и осколков боссов 💠. Игра сохраняется автоматически, а в меню есть «💾 Сохранения» — несколько слотов со своими названиями.</div>
+<div class="tip">💡 Выбери рецепт заранее и собирай только нужные травы. Редкие травы нужны для сильных зелий. Прокачка оружия (+20% урона за уровень, до +5) требует 4 вещи: монеты, одну редкую траву, одно зелье и осколки боссов 💠. Игра сохраняется автоматически, а в меню есть «💾 Сохранения» — несколько слотов со своими названиями.</div>
 <button class="btn" id="hpClose">Понятно</button></div>`;mo.classList.remove('hidden');$('#hpClose').onclick=()=>mo.classList.add('hidden')}
 $('#mHelp').onclick=openHelp;
 /* ================= saves (слоты сохранений) ================= */
