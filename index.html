@@ -1926,7 +1926,7 @@ $('#btnHome').addEventListener('click',()=>exitWorld(false));
 const nearHouse=()=>G&&dist(G.p,{x:HOUSE.x,y:HOUSE.y+70})<150;
 
 function enterWorld(id){
- const wd=id==='boss'?BOSSW:id==='defend'?DEFW:id==='trial'?TRIALW:WORLDS.find(w=>w.id===id);gb.classList.remove('hidden');emClose();initQ();enterFS();resize();
+ const wd=id==='boss'?BOSSW:id==='defend'?DEFW:id==='trial'?TRIALW:WORLDS.find(w=>w.id===id);if(!wd){console.error('enterWorld: нет мира',id);return}gb.classList.remove('hidden');emClose();initQ();enterFS();resize();
  let _bg;try{_bg=makeBg(wd,true)}catch(e){console.error(e);delete bgCache[wd.id];_bg=makeBg(wd,false)}
  G={wd,t:0,bg:_bg,p:{x:HOUSE.x+110,y:HOUSE.y+150,hp:maxHp(),kx:0,ky:0,face:0,cd:0,inv:0,swing:0,aim:0,gath:0,moving:false,regen:0},plants:[],mons:[],proj:[],eproj:[],fx:[],parts:[],texts:[],pq:[],carried:{},mq:0,dead:false,smoke:0,amb:[],gTarget:null,hud:{},saveT:0,fN:0,fS:0,warm:false};
  try{if(wd.boss)startBoss();else if(wd.def)startDef();else if(wd.tr)startTrial();else{for(let i=0;i<17;i++)spawnPlant(true);for(let i=0;i<6;i++)spawnMon(true);spawnCamps();initMini()}}catch(e){console.error(e)}
@@ -1943,7 +1943,7 @@ function exitWorld(penalty){
  const dfs=G.wd.def?G.df:null;if(dfs&&!dfs.remote&&COOP.on&&RM&&FB){try{if(!dfs.broken)FB.D.remove(rf('df'));else setTimeout(()=>{try{if(RM)FB.D.remove(rf('df'))}catch(e){}},1500)}catch(e){}}if(G.wd.boss)bossFlush();if(G.wd.boss||G.wd.def){$('#bossBar').classList.add('hidden');gb.classList.remove('bossw')}
  if(dfs&&dfs.broken)modeCd('def');if(G.tr&&G.tr.done===1)modeCd('trial');const c=G.carried,got=[];
  for(const k in c){const n=penalty?Math.floor(c[k]*.6):c[k];if(n>0){S.plants[k]=(S.plants[k]||0)+n;got.push(`${PLANTS[k].n} ×${n}`)}}
- cancelAnimationFrame(raf);freeSprites(true);try{G.bg.width=G.bg.height=0}catch(e){}delete bgCache[G.wd.id];G=null;save();exitFS();
+ if(LB&&LB.go)LB=null;cancelAnimationFrame(raf);freeSprites(true);try{G.bg.width=G.bg.height=0}catch(e){}delete bgCache[G.wd.id];G=null;save();exitFS();
  cv.classList.add('hidden');hud.classList.add('hidden');gb.classList.add('hidden');$('#death').classList.add('hidden');$('#home').classList.remove('hidden');
  setTab(got.length?'brew':'worlds');renderAll();
  if(dfs)defSummary(dfs);else toast(got.length?'🌿 Принесено: '+got.join(', '):'Ты вернулся с пустыми руками','ok');
@@ -2404,17 +2404,18 @@ function modeBlock(id){const m=MODES.find(x=>x.id===id);if(!m)return'Нет та
  if(id==='defend'&&!defAlive())return'Перезарядка: '+fmtT(modeLeft('def'));if(id==='boss'&&bossState()!=='alive')return'Перезарядка: '+fmtT(modeLeft('boss'));
  if(modeLeft(m.k))return'Перезарядка: '+fmtT(modeLeft(m.k));return''}
 function enterMode(id){
- if(COOP.on&&RM&&FB&&pOK()){try{FB.D.set(rf('lobby'),{m:id,by:FB.uid,r:{},t:Date.now()});FB.D.onDisconnect(rf('lobby')).remove();return}catch(e){}}
+ if(MODES.some(x=>x.id===id)&&COOP.on&&RM&&FB&&pOK()){try{FB.D.set(rf('lobby'),{m:id,by:FB.uid,r:{},t:Date.now()});FB.D.onDisconnect(rf('lobby')).remove();return}catch(e){}}
  enterWorld(id)}
 function lobbyReset(){const was=LB;LB=null;if(was&&was.open){const m=$('#modal');if(m&&m.querySelector('#lbRoot'))m.classList.add('hidden')}}
 function lobbyLeave(){try{FB.D.remove(rf('lobby'))}catch(e){}lobbyReset()}
 function lobbyReady(){if(!LB||!LB.v||modeBlock(LB.v.m))return;try{FB.D.set(rf('lobby/r/'+FB.uid),1)}catch(e){}}
-function lobbySync(v){
+function lobbySync(v){try{lobbySync0(v)}catch(e){console.error(e);try{lobbyReset()}catch(_){}}}
+function lobbySync0(v){
  if(!v||typeof v!=='object'||!MODES.some(x=>x.id===v.m)||Date.now()-(+v.t||0)>6e5){if(LB&&!LB.go&&LB.open)toast('Лобби закрыто','warn');lobbyReset();return}
  const r=v.r||{},mine=!!r[FB.uid],fr=Object.keys(r).some(k=>k!==FB.uid&&r[k]);
  if(LB&&LB.go)return;
  if(mine&&fr&&!G){LB={m:v.m,go:1};const mo=$('#modal');if(mo)mo.classList.add('hidden');clearInterval(MODE_IV);S.visited=true;save();enterWorld(v.m);
-  if(RM&&RM.host)setTimeout(()=>{try{FB.D.remove(rf('lobby'))}catch(e){}},2500);return}
+  setTimeout(()=>{try{if(RM)FB.D.remove(rf('lobby'))}catch(e){}},RM&&RM.host?2500:4500);return}
  const first=!LB;LB=LB||{open:true};LB.v=v;lobbyRender(first)}
 function lobbyRender(first){
  if(!LB||!LB.v||G)return;const mo=$('#modal'),v=LB.v;if(!first&&!mo.querySelector('#lbRoot'))return;
@@ -2426,7 +2427,7 @@ function lobbyRender(first){
  <p class="sub" style="font-size:12px;margin:8px 0">Режим начнётся, когда <b>оба</b> нажмут «Начать».</p>
  <div class="row" style="justify-content:center;gap:10px"><button class="btn ${mine||blk?'dis':'go'}" id="lbGo" ${mine||blk?'disabled':''}>${mine?'⏳ Ждём друга…':'▶️ Начать'}</button><button class="btn sec" id="lbOut">🚪 Выйти</button></div></div>`;
  mo.classList.remove('hidden');$('#lbGo').onclick=lobbyReady;$('#lbOut').onclick=lobbyLeave}
-setInterval(()=>{if(LB&&LB.open&&!LB.go){if(!COOP.on||!RM){lobbyReset();return}lobbyRender(false)}},1000);
+setInterval(()=>{if(LB&&LB.open&&!LB.go){if(!COOP.on||!RM){lobbyReset();return}try{lobbyRender(false)}catch(e){console.error(e);lobbyReset()}}},1000);
 function coopErr(e){const m=e&&e.message||e,t=m==='cfg'?'Онлайн ещё не настроен: вставь ключи Firebase в начало онлайн-блока скрипта (см. README).':m==='no'?'Комнаты с таким кодом нет. Проверь цифры, а другу надо создать комнату заново и не закрывать игру, пока ты входишь.':m==='full'?'В этой комнате уже двое.':'Не получилось подключиться. Проверь интернет и настройки Firebase.';
  coopModal(`<h2>😕 Ой</h2><p class="sub">${t}</p><div class="row" style="justify-content:center"><button class="btn" id="cBack">Назад</button><button class="btn sec" id="cClose">Закрыть</button></div>`);$('#cBack').onclick=coopMenu}
 async function coopCreate(){coopModal('<h2>Создаю комнату…</h2>');
