@@ -620,6 +620,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div id="modal" class="hidden"></div>
 
 <script>
+/* аварийный экран: если игра упала при запуске — вместо чёрного экрана показываем, что делать */
+window.addEventListener('error',function(ev){if(window.__ready||document.getElementById('__err'))return;try{
+ var d=document.createElement('div');d.id='__err';d.style.cssText='position:fixed;inset:0;z-index:99999;background:#0b0620;color:#fff;font:16px sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center';
+ var b1='padding:12px 18px;border-radius:12px;border:0;font-size:16px;font-weight:700;background:#6dffb0;color:#10231a',b2='padding:10px 16px;border-radius:12px;border:1px solid #888;font-size:14px;background:none;color:#fff';
+ d.innerHTML='<div style="font-size:44px">😕</div><b>Игра не смогла запуститься</b><small id="__em" style="opacity:.65;max-width:90%;word-break:break-word"></small><button id="__r1" style="'+b1+'">Обновить</button><button id="__r2" style="'+b2+'">Сбросить сохранение (копия останется)</button>';
+ document.body.appendChild(d);document.getElementById('__em').textContent=String(ev&&ev.message||'');
+ document.getElementById('__r1').onclick=function(){location.reload()};
+ document.getElementById('__r2').onclick=function(){try{var v=localStorage.getItem('lunarCauldron');if(v)localStorage.setItem('lunarCauldron_backup',v);localStorage.removeItem('lunarCauldron')}catch(e){}location.reload()}}catch(e){}});
+
 'use strict';
 /* ================= helpers ================= */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -981,7 +990,8 @@ function doForge(id,lv,g){
 function fresh(){const m={};for(const k in RECIPES)m[k]=1;return{gold:30,lvl:1,xp:0,plants:{},potions:{},weapon:'stick',owned:['stick'],hpUp:0,spUp:0,market:m,prev:{...m},orders:[],visited:false,mix:{},known:{},junk:0,skin:'m',cur:null,wlv:{},shards:0,bossDone:-1,bossHit:{c:-1,d:0},qs:null,eqLv:0,eqG:'',gems:{},col:{},tutDone:false,tutSold:false,ar:{},armor:'',bk:{},bkc:{}}}
 let S;
 try{S=JSON.parse(localStorage.getItem('lunarCauldron')||'null')}catch(e){S=null}
-{const _o=S;S=Object.assign(fresh(),S||{});if(_o&&_o.tutDone===undefined&&(S.visited||S.lvl>1||Object.keys(S.known||{}).length||Object.keys(S.potions||{}).length))S.tutDone=true}if(!S.ast||typeof S.ast!=='object')S.ast={};for(const k of['kill','gather','brew','sell','rare','boss','chest','night'])if(!(S.ast[k]>0))S.ast[k]=0;if(!S.mg||typeof S.mg!=='object')S.mg={};if(!S.ach||typeof S.ach!=='object')S.ach={};for(const k in RECIPES){if(!(k in S.market))S.market[k]=1;if(!(k in S.prev))S.prev[k]=1}if(!S.wlv)S.wlv={};if(!S.bossHit)S.bossHit={c:-1,d:0};
+{const _o=S;S=Object.assign(fresh(),S||{});if(_o&&_o.tutDone===undefined&&(S.visited||S.lvl>1||Object.keys(S.known||{}).length||Object.keys(S.potions||{}).length))S.tutDone=true}{const F=fresh();for(const k in F){const d=F[k],v=S[k];if(Array.isArray(d)){if(!Array.isArray(v))S[k]=d}else if(d&&typeof d==='object'){if(!v||typeof v!=='object'||Array.isArray(v))S[k]=d}else if(typeof d==='number'){if(typeof v!=='number'||!isFinite(v)){const n=(v===null||v===''||typeof v==='object')?NaN:+v;S[k]=isFinite(n)?n:d}}else if(typeof d==='string'){if(typeof v!=='string')S[k]=d}}}
+if(!S.ast||typeof S.ast!=='object')S.ast={};for(const k of['kill','gather','brew','sell','rare','boss','chest','night'])if(!(S.ast[k]>0))S.ast[k]=0;if(!S.mg||typeof S.mg!=='object')S.mg={};if(!S.ach||typeof S.ach!=='object')S.ach={};for(const k in RECIPES){if(!(k in S.market))S.market[k]=1;if(!(k in S.prev))S.prev[k]=1}if(!S.wlv)S.wlv={};if(!S.bossHit)S.bossHit={c:-1,d:0};
 wlMigrate();armorFix();
 var NOSAVE=false;
 function save(){if(NOSAVE)return;try{wlSync();localStorage.setItem('lunarCauldron',JSON.stringify(S))}catch(e){}}
@@ -2316,15 +2326,16 @@ function updateHud(){
  if((G.mmT=(G.mmT||0)+1)%(QL>1?2:1)===0)drawMini();
 }
 let lastFrame=performance.now();
+let loopFail=0;
 function loop(ts){
  if(!G)return;lastFrame=performance.now();
- try{loopBody(ts)}catch(e){console.error('loop',e)}
+ try{loopBody(ts);loopFail=0}catch(e){console.error('loop',e);if(++loopFail===90){loopFail=0;try{toast('⚠️ Ошибка в мире — вернул тебя в лагерь','warn');exitWorld(false)}catch(e2){console.error(e2);G=null;cancelAnimationFrame(raf);cv.classList.add('hidden');hud.classList.add('hidden');gb.classList.add('hidden');$('#home').classList.remove('hidden')}}}
  if(G)raf=requestAnimationFrame(loop);
 }
 setInterval(()=>{if(G&&!document.hidden&&performance.now()-lastFrame>2500){cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(loop)}},1500);
 const liveSpr=new Set();
 function freeSprites(all){const alive=new Set(!all&&G?G.mons:[]);for(const m of liveSpr)if(!alive.has(m)){if(m.sc){m.sc.width=m.sc.height=0;m.sc=null}liveSpr.delete(m)}}
-cv.addEventListener('contextrestored',()=>{dropCaches();if(G)G.bg=makeBg(G.wd,true)});
+cv.addEventListener('contextlost',e=>e.preventDefault());cv.addEventListener('contextrestored',()=>{dropCaches();if(G)G.bg=makeBg(G.wd,true)});
 function dropCaches(){freeSprites(true);SPR.clear();houseSpr=null;for(const o of[plantSpr,wpnSpr])for(const k in o)delete o[k];for(const k in bgCache)delete bgCache[k]}
 function healView(){
  if((healView.n=(healView.n|0)+1)%60===0)freeSprites();
@@ -2399,18 +2410,21 @@ function lobbySync0(v){
  if(LB&&LB.go)return;
  if(mine&&fr&&!G){LB={m:v.m,go:1};const mo=$('#modal');if(mo)mo.classList.add('hidden');clearInterval(MODE_IV);S.visited=true;save();enterWorld(v.m);
   setTimeout(()=>{try{if(RM)FB.D.remove(rf('lobby'))}catch(e){}},RM&&RM.host?2500:4500);return}
- const first=!LB;LB=LB||{open:true};LB.v=v;lobbyRender(first)}
+ const first=!LB;LB=LB||{open:true};LB.v=v;
+ if(G){if(first&&!mine){const mm=MODES.find(x=>x.id===v.m);toast('🤝 Друг зовёт: '+String(mm.n()).replace(/<[^>]*>/g,'')+'. Выйди в лагерь','warn')}return}
+ const mo0=$('#modal');lobbyRender(first||mo0.classList.contains('hidden'))}
 function lobbyRender(first){
  if(!LB||!LB.v||G)return;const mo=$('#modal'),v=LB.v;if(!first&&!mo.querySelector('#lbRoot'))return;
  const m=MODES.find(x=>x.id===v.m),r=v.r||{},mine=!!r[FB.uid],fr=Object.keys(r).some(k=>k!==FB.uid&&r[k]),blk=modeBlock(v.m);
- const fname=pOK()&&COOP.pp.n?escH(String(COOP.pp.n).slice(0,14)):'Друг',fw=pOK()?(COOP.pp.w==='home'?'в лагере':pWhere()):'нет связи…';
+ const fb=Object.keys(v.b||{}).some(k=>k!==FB.uid);if(blk&&!(v.b&&v.b[FB.uid])&&!LB.bw){LB.bw=1;try{FB.D.set(rf('lobby/b/'+FB.uid),1)}catch(e){}}
+ const fname=pOK()&&COOP.pp.n?escH(String(COOP.pp.n).slice(0,14)):'Друг',fw=fb&&!fr?'<span style="color:#ff9a9a">не может начать (перезарядка или уровень)</span>':pOK()?(COOP.pp.w==='home'?'в лагере':pWhere()):'нет связи…';
  const row=(n,ok,sub)=>`<div class="bosscard" style="margin:6px 0;padding:8px 12px;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>${n}</b><div class="sub" style="margin:0;font-size:11.5px">${sub}</div></div><b style="font-size:15px;color:${ok?'#6dffb0':'var(--mut)'}">${ok?'✅ Готов':'⏳ Ждёт'}</b></div>`;
  mo.innerHTML=`<div class="mcard" id="lbRoot" style="max-width:360px;width:92vw;padding:18px 14px"><div style="font-size:44px">${m.e}</div><h2 style="margin:4px 0">🤝 Лобби: ${m.n()}</h2><p class="sub" style="font-size:12px;margin:0 0 6px">${m.d()}</p>
  ${row('Ты',mine,blk?'<span style="color:#ff9a9a">'+blk+'</span>':'в лагере')}${row(fname,fr,fw)}
  <p class="sub" style="font-size:12px;margin:8px 0">Режим начнётся, когда <b>оба</b> нажмут «Начать».</p>
  <div class="row" style="justify-content:center;gap:10px"><button class="btn ${mine||blk?'dis':'go'}" id="lbGo" ${mine||blk?'disabled':''}>${mine?'⏳ Ждём друга…':'▶️ Начать'}</button><button class="btn sec" id="lbOut">🚪 Выйти</button></div></div>`;
  mo.classList.remove('hidden');$('#lbGo').onclick=lobbyReady;$('#lbOut').onclick=lobbyLeave}
-setInterval(()=>{if(LB&&LB.open&&!LB.go){if(!COOP.on||!RM){lobbyReset();return}try{lobbyRender(false)}catch(e){console.error(e);lobbyReset()}}},1000);
+setInterval(()=>{if(LB&&LB.open&&!LB.go){if(!COOP.on||!RM){lobbyReset();return}if(G)return;try{const mo=$('#modal');lobbyRender(mo.classList.contains('hidden'))}catch(e){console.error(e);lobbyReset()}}},1000);
 function coopErr(e){const m=e&&e.message||e,t=m==='cfg'?'Онлайн ещё не настроен: вставь ключи Firebase в начало онлайн-блока скрипта (см. README).':m==='no'?'Комнаты с таким кодом нет. Проверь цифры, а другу надо создать комнату заново и не закрывать игру, пока ты входишь.':m==='full'?'В этой комнате уже двое.':'Не получилось подключиться. Проверь интернет и настройки Firebase.';
  coopModal(`<h2>😕 Ой</h2><p class="sub">${t}</p><div class="row" style="justify-content:center"><button class="btn" id="cBack">Назад</button><button class="btn sec" id="cClose">Закрыть</button></div>`);$('#cBack').onclick=coopMenu}
 async function coopCreate(){coopModal('<h2>Создаю комнату…</h2>');
@@ -2421,8 +2435,13 @@ async function coopCreate(){coopModal('<h2>Создаю комнату…</h2>')
   coopModal(`<h2>Код комнаты</h2><div class="ccode">${code}</div><p class="sub">Назови код другу: «Играть вдвоём» → «Войти». Ждём друга…</p><div class="row" style="justify-content:center"><button class="btn red" id="cOff">Отмена</button></div>`);
   $('#cOff').onclick=()=>{coopStop();$('#modal').classList.add('hidden')}}catch(e){RM=null;coopErr(e)}}
 async function coopJoin(code){coopModal('<h2>Подключаюсь…</h2>');
- try{await fbInit();const D=FB.D;RM={code,host:false,un:[]};const s=await D.get(rf()),v=s.val();if(!s.exists()||!v||Date.now()-(v.t||0)>3*3600*1000)throw 'no';if(v.guest&&v.guest!==FB.uid)throw 'full';
-  const r=await D.runTransaction(rf('guest'),c=>c&&c!==FB.uid?undefined:FB.uid);if(r.committed===false)throw 'full';
+ try{await fbInit();const D=FB.D;RM={code,host:false,un:[]};const s=await D.get(rf()),v=s.val();if(!s.exists()||!v||Date.now()-(v.t||0)>3*3600*1000)throw 'no';let take=false;
+  if(v.guest&&v.guest!==FB.uid){/* место занято: если «друг» уже не подаёт признаков жизни (вылетел) — занимаем его место */
+   const t0=v.pos&&v.pos[v.guest]&&v.pos[v.guest].t;await new Promise(r=>setTimeout(r,2600));
+   const v2=(await D.get(rf())).val()||{},t1=v2.pos&&v2.pos[v.guest]&&v2.pos[v.guest].t;
+   if(v2.guest&&v2.guest!==v.guest&&v2.guest!==FB.uid)throw 'full';if(t0&&t1&&t1!==t0)throw 'full';
+   take=true;try{D.remove(rf('pos/'+v.guest))}catch(e){}}
+  const r=await D.runTransaction(rf('guest'),c=>c&&c!==FB.uid&&!take?undefined:FB.uid);if(r.committed===false)throw 'full';
   D.onDisconnect(rf('guest')).remove();coopListen()}catch(e){RM=null;coopErr(e)}}
 function coopMenu(){
  if(RM){coopModal(`<h2>🤝 Онлайн</h2><p class="sub">${COOP.on?'Друг в игре.':'Ждём друга…'} Код комнаты: <b>${RM.code}</b></p><div class="row" style="justify-content:center">${COOP.on?'<button class="btn" id="cGift">🎁 Передать</button>':''}<button class="btn red" id="cOff">Отключиться</button><button class="btn sec" id="cClose">Закрыть</button></div>`);$('#cOff').onclick=()=>{coopStop();$('#modal').classList.add('hidden')};const gg=$('#cGift');if(gg)gg.onclick=()=>giftModal();return}
@@ -2693,6 +2712,7 @@ function savesModal(){
 $('#menuSaves').onclick=savesModal;
 
 $('.logo').onclick=showMenu;$('#menuBtn').onclick=showMenu;menuLabels();
+window.__ready=1;
 </script>
 </body>
 </html>
